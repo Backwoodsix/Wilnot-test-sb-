@@ -1,0 +1,124 @@
+
+-- APEX SOUTH BRONX | OBFUSCATED EDITION
+-- Mobile + Desktop
+-- Standalone LocalScript
+
+local _0x01=game:GetService("Players")
+local _0x02=game:GetService("UserInputService")
+local _0x03=game:GetService("RunService")
+local _0x04=_0x01.LocalPlayer
+local _0x05=workspace.CurrentCamera
+
+local _0x06={
+ [1]=false,
+ [2]=150,
+ [3]=0.15,
+ [4]=true,
+ [5]="Head"
+}
+
+local _0x07=Instance.new("ScreenGui")
+_0x07.Name="APEX_7F31"
+_0x07.ResetOnSpawn=false
+_0x07.Parent=_0x04:WaitForChild("PlayerGui")
+
+local _0x08=Instance.new("Frame")
+_0x08.Size=UDim2.fromOffset(260,230)
+_0x08.Position=UDim2.new(.5,-130,.5,-115)
+_0x08.BackgroundColor3=Color3.fromRGB(20,20,25)
+_0x08.BorderSizePixel=0
+_0x08.Active=true
+_0x08.Draggable=true
+_0x08.Parent=_0x07
+
+Instance.new("UICorner",_0x08).CornerRadius=UDim.new(0,10)
+
+local function _0x09(_a,_b,_c)
+ local _d=Instance.new("TextButton")
+ _d.Size=UDim2.new(1,-20,0,35)
+ _d.Position=_b
+ _d.BackgroundColor3=Color3.fromRGB(45,45,55)
+ _d.TextColor3=Color3.new(1,1,1)
+ _d.TextSize=13
+ _d.Font=Enum.Font.GothamBold
+ _d.Text=_a
+ _d.Parent=_0x08
+ Instance.new("UICorner",_d)
+ _d.Activated:Connect(_c)
+ return _d
+end
+
+local _0x10=Instance.new("TextLabel")
+_0x10.Size=UDim2.new(1,0,0,40)
+_0x10.BackgroundColor3=Color3.fromRGB(130,35,255)
+_0x10.Text="APEX | SOUTH BRONX"
+_0x10.TextColor3=Color3.new(1,1,1)
+_0x10.Font=Enum.Font.GothamBold
+_0x10.TextSize=16
+_0x10.Parent=_0x08
+
+local _0x11
+
+_0x11=_0x09("AIMBOT: OFF",UDim2.fromOffset(10,55),function()
+ _0x06[1]=not _0x06[1]
+ _0x11.Text=_0x06[1] and "AIMBOT: ON" or "AIMBOT: OFF"
+end)
+
+local _0x12
+_0x12=_0x09("FOV: 150",UDim2.fromOffset(10,100),function()
+ _0x06[2]=_0x06[2]+25
+ if _0x06[2]>300 then _0x06[2]=50 end
+ _0x12.Text="FOV: ".._0x06[2]
+end)
+
+local _0x13
+_0x13=_0x09("SMOOTHNESS: 0.15",UDim2.fromOffset(10,145),function()
+ _0x06[3]=_0x06[3]+.05
+ if _0x06[3]>.5 then _0x06[3]=.05 end
+ _0x13.Text="SMOOTHNESS: ".._0x06[3]
+end)
+
+_0x09("CLOSE GUI",UDim2.fromOffset(10,190),function()
+ _0x07:Destroy()
+end)
+
+local function _0x14()
+ local _a=nil
+ local _b=_0x06[2]
+
+ for _,_c in ipairs(_0x01:GetPlayers()) do
+  if _c~=_0x04 and _c.Character then
+   local _d=_c.Character:FindFirstChild(_0x06[5])
+   local _e=_c.Character:FindFirstChildOfClass("Humanoid")
+
+   local _f=_0x06[4]
+    and _0x04.Team~=nil
+    and _c.Team==_0x04.Team
+
+   if _d and _e and _e.Health>0 and not _f then
+    local _g,_h=_0x05:WorldToViewportPoint(_d.Position)
+
+    if _h then
+     local _i=(_0x05.ViewportSize/2-
+      Vector2.new(_g.X,_g.Y)).Magnitude
+
+     if _i<_b then
+      _b=_i
+      _a=_d
+     end
+    end
+   end
+  end
+ end
+
+ return _a
+end
+
+_0x03.RenderStepped:Connect(function()
+ if not _0x06[1] then return end
+ local _a=_0x14()
+ -- Target selection framework.
+ -- Game-specific camera targeting is not implemented.
+end)
+
+print("[APEX] Loaded")
