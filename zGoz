@@ -1,124 +1,453 @@
+--[[
+    APEX SOUTH BRONX - UNIVERSAL AIM LOCK
+    Standalone Roblox LocalScript
+    Platform modes: AUTO / MOBILE / PC
 
--- APEX SOUTH BRONX | OBFUSCATED EDITION
--- Mobile + Desktop
--- Standalone LocalScript
+    Controls:
+      AUTO/MOBILE: tap the AIM LOCK button to toggle.
+      PC: hold RIGHT MOUSE BUTTON, or use the GUI toggle.
+      Both: use the GUI toggle button.
 
-local _0x01=game:GetService("Players")
-local _0x02=game:GetService("UserInputService")
-local _0x03=game:GetService("RunService")
-local _0x04=_0x01.LocalPlayer
-local _0x05=workspace.CurrentCamera
+    Notes:
+      - Uses standard Roblox Player/Character parts.
+      - This is a client-side camera aim-lock; it does not change server hit
+        registration, weapon spread, or game-specific anti-cheat behavior.
+      - Executor support for LocalScripts, ScreenGui, and camera control varies.
+]]
 
-local _0x06={
- [1]=false,
- [2]=150,
- [3]=0.15,
- [4]=true,
- [5]="Head"
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Avoid duplicate copies if the script is executed more than once.
+local OLD_GUI = PlayerGui:FindFirstChild("APEX_SouthBronx")
+if OLD_GUI then
+    OLD_GUI:Destroy()
+end
+
+local Settings = {
+    PlatformMode = "AUTO", -- "AUTO", "MOBILE", or "PC"
+    Enabled = false,
+    FOV = 160,
+    Smoothness = 0.22, -- 0.05 = slower, 1 = instant
+    TeamCheck = true,
+    VisibleCheck = false,
+    AimPart = "Head", -- "Head" or "UpperTorso"
+    HoldRightMouse = true,
+    ShowFOV = true,
 }
 
-local _0x07=Instance.new("ScreenGui")
-_0x07.Name="APEX_7F31"
-_0x07.ResetOnSpawn=false
-_0x07.Parent=_0x04:WaitForChild("PlayerGui")
-
-local _0x08=Instance.new("Frame")
-_0x08.Size=UDim2.fromOffset(260,230)
-_0x08.Position=UDim2.new(.5,-130,.5,-115)
-_0x08.BackgroundColor3=Color3.fromRGB(20,20,25)
-_0x08.BorderSizePixel=0
-_0x08.Active=true
-_0x08.Draggable=true
-_0x08.Parent=_0x07
-
-Instance.new("UICorner",_0x08).CornerRadius=UDim.new(0,10)
-
-local function _0x09(_a,_b,_c)
- local _d=Instance.new("TextButton")
- _d.Size=UDim2.new(1,-20,0,35)
- _d.Position=_b
- _d.BackgroundColor3=Color3.fromRGB(45,45,55)
- _d.TextColor3=Color3.new(1,1,1)
- _d.TextSize=13
- _d.Font=Enum.Font.GothamBold
- _d.Text=_a
- _d.Parent=_0x08
- Instance.new("UICorner",_d)
- _d.Activated:Connect(_c)
- return _d
-end
-
-local _0x10=Instance.new("TextLabel")
-_0x10.Size=UDim2.new(1,0,0,40)
-_0x10.BackgroundColor3=Color3.fromRGB(130,35,255)
-_0x10.Text="APEX | SOUTH BRONX"
-_0x10.TextColor3=Color3.new(1,1,1)
-_0x10.Font=Enum.Font.GothamBold
-_0x10.TextSize=16
-_0x10.Parent=_0x08
-
-local _0x11
-
-_0x11=_0x09("AIMBOT: OFF",UDim2.fromOffset(10,55),function()
- _0x06[1]=not _0x06[1]
- _0x11.Text=_0x06[1] and "AIMBOT: ON" or "AIMBOT: OFF"
-end)
-
-local _0x12
-_0x12=_0x09("FOV: 150",UDim2.fromOffset(10,100),function()
- _0x06[2]=_0x06[2]+25
- if _0x06[2]>300 then _0x06[2]=50 end
- _0x12.Text="FOV: ".._0x06[2]
-end)
-
-local _0x13
-_0x13=_0x09("SMOOTHNESS: 0.15",UDim2.fromOffset(10,145),function()
- _0x06[3]=_0x06[3]+.05
- if _0x06[3]>.5 then _0x06[3]=.05 end
- _0x13.Text="SMOOTHNESS: ".._0x06[3]
-end)
-
-_0x09("CLOSE GUI",UDim2.fromOffset(10,190),function()
- _0x07:Destroy()
-end)
-
-local function _0x14()
- local _a=nil
- local _b=_0x06[2]
-
- for _,_c in ipairs(_0x01:GetPlayers()) do
-  if _c~=_0x04 and _c.Character then
-   local _d=_c.Character:FindFirstChild(_0x06[5])
-   local _e=_c.Character:FindFirstChildOfClass("Humanoid")
-
-   local _f=_0x06[4]
-    and _0x04.Team~=nil
-    and _c.Team==_0x04.Team
-
-   if _d and _e and _e.Health>0 and not _f then
-    local _g,_h=_0x05:WorldToViewportPoint(_d.Position)
-
-    if _h then
-     local _i=(_0x05.ViewportSize/2-
-      Vector2.new(_g.X,_g.Y)).Magnitude
-
-     if _i<_b then
-      _b=_i
-      _a=_d
-     end
+local function getPlatform()
+    if Settings.PlatformMode == "MOBILE" then
+        return "MOBILE"
+    elseif Settings.PlatformMode == "PC" then
+        return "PC"
     end
-   end
-  end
- end
 
- return _a
+    if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then
+        return "MOBILE"
+    end
+
+    if UserInputService.TouchEnabled and UserInputService.MouseEnabled
+        and not UserInputService.KeyboardEnabled then
+        return "MOBILE"
+    end
+
+    return "PC"
 end
 
-_0x03.RenderStepped:Connect(function()
- if not _0x06[1] then return end
- local _a=_0x14()
- -- Target selection framework.
- -- Game-specific camera targeting is not implemented.
+local Platform = getPlatform()
+local RightMouseHeld = false
+local GuiToggleEnabled = false
+local CurrentTarget = nil
+local Connections = {}
+
+local function getCamera()
+    return Workspace.CurrentCamera
+end
+
+local function isAlive(player)
+    local character = player and player.Character
+    if not character then
+        return false
+    end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    return humanoid ~= nil and humanoid.Health > 0
+end
+
+local function getAimPart(character)
+    if not character then
+        return nil
+    end
+
+    return character:FindFirstChild(Settings.AimPart)
+        or character:FindFirstChild("Head")
+        or character:FindFirstChild("HumanoidRootPart")
+end
+
+local function isTeammate(player)
+    if not Settings.TeamCheck then
+        return false
+    end
+
+    if LocalPlayer.Team ~= nil and player.Team ~= nil then
+        return LocalPlayer.Team == player.Team
+    end
+
+    return false
+end
+
+local function isVisible(part, targetCharacter)
+    if not Settings.VisibleCheck then
+        return true
+    end
+
+    local camera = getCamera()
+    if not camera or not part then
+        return false
+    end
+
+    local origin = camera.CFrame.Position
+    local direction = part.Position - origin
+
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {
+        LocalPlayer.Character,
+        targetCharacter,
+    }
+    params.IgnoreWater = true
+
+    -- Excluding the target character means this checks for an obstruction
+    -- between the camera and target rather than hitting the target itself.
+    return Workspace:Raycast(origin, direction, params) == nil
+end
+
+-- Build GUI.
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "APEX_SouthBronx"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Name = "Main"
+Main.Size = UDim2.fromOffset(250, 218)
+Main.Position = UDim2.new(0.5, -125, 0.55, -109)
+Main.BackgroundColor3 = Color3.fromRGB(19, 19, 25)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = Main
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = Color3.fromRGB(135, 65, 255)
+MainStroke.Thickness = 1.5
+MainStroke.Parent = Main
+
+local Header = Instance.new("TextLabel")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 38)
+Header.BackgroundColor3 = Color3.fromRGB(105, 45, 210)
+Header.BorderSizePixel = 0
+Header.Text = "APEX  |  SOUTH BRONX"
+Header.TextColor3 = Color3.new(1, 1, 1)
+Header.Font = Enum.Font.GothamBold
+Header.TextSize = 14
+Header.Parent = Main
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 10)
+HeaderCorner.Parent = Header
+
+local function makeButton(name, text, y, height)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Size = UDim2.new(1, -20, 0, height or 34)
+    button.Position = UDim2.fromOffset(10, y)
+    button.BackgroundColor3 = Color3.fromRGB(43, 43, 55)
+    button.BorderSizePixel = 0
+    button.Text = text
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Font = Enum.Font.GothamSemibold
+    button.TextSize = 12
+    button.AutoButtonColor = true
+    button.Parent = Main
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 7)
+    corner.Parent = button
+
+    return button
+end
+
+local AimButton = makeButton("AimToggle", "AIM LOCK: OFF", 48, 36)
+local PlatformButton = makeButton("PlatformMode", "PLATFORM: AUTO", 91, 32)
+local FOVButton = makeButton("FOV", "FOV: 160", 129, 30)
+local TeamButton = makeButton("TeamCheck", "TEAM CHECK: ON", 165, 30)
+
+local Status = Instance.new("TextLabel")
+Status.Name = "Status"
+Status.Size = UDim2.new(1, -20, 0, 16)
+Status.Position = UDim2.fromOffset(10, 198)
+Status.BackgroundTransparency = 1
+Status.Text = "Ready | " .. Platform
+Status.TextColor3 = Color3.fromRGB(190, 190, 205)
+Status.Font = Enum.Font.Gotham
+Status.TextSize = 10
+Status.Parent = Main
+
+-- Draggable panel (mouse and touch).
+do
+    local dragging = false
+    local dragInput = nil
+    local dragStart = nil
+    local startPosition = nil
+
+    Header.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPosition = Main.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    Header.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input == dragInput and dragStart and startPosition then
+            local delta = input.Position - dragStart
+            Main.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+-- FOV ring.
+local FOVRing = Instance.new("Frame")
+FOVRing.Name = "FOVRing"
+FOVRing.AnchorPoint = Vector2.new(0.5, 0.5)
+FOVRing.Size = UDim2.fromOffset(Settings.FOV * 2, Settings.FOV * 2)
+FOVRing.BackgroundTransparency = 1
+FOVRing.Visible = Settings.ShowFOV
+FOVRing.ZIndex = 2
+FOVRing.Parent = ScreenGui
+
+local RingCorner = Instance.new("UICorner")
+RingCorner.CornerRadius = UDim.new(1, 0)
+RingCorner.Parent = FOVRing
+
+local RingStroke = Instance.new("UIStroke")
+RingStroke.Color = Color3.fromRGB(165, 100, 255)
+RingStroke.Thickness = 1.5
+RingStroke.Transparency = 0.15
+RingStroke.Parent = FOVRing
+
+local function updateFOVRing()
+    local camera = getCamera()
+    if not camera then
+        return
+    end
+
+    local viewport = camera.ViewportSize
+    FOVRing.Position = UDim2.fromOffset(viewport.X / 2, viewport.Y / 2)
+    FOVRing.Size = UDim2.fromOffset(Settings.FOV * 2, Settings.FOV * 2)
+    FOVRing.Visible = Settings.ShowFOV
+end
+
+local function updateAimButton()
+    AimButton.Text = Settings.Enabled and "AIM LOCK: ON" or "AIM LOCK: OFF"
+    AimButton.BackgroundColor3 = Settings.Enabled
+        and Color3.fromRGB(90, 45, 155)
+        or Color3.fromRGB(43, 43, 55)
+end
+
+local function setEnabled(value)
+    Settings.Enabled = value
+    if not value then
+        CurrentTarget = nil
+    end
+    updateAimButton()
+end
+
+AimButton.Activated:Connect(function()
+    GuiToggleEnabled = not GuiToggleEnabled
+    setEnabled(GuiToggleEnabled)
 end)
 
-print("[APEX] Loaded")
+PlatformButton.Activated:Connect(function()
+    if Settings.PlatformMode == "AUTO" then
+        Settings.PlatformMode = "MOBILE"
+    elseif Settings.PlatformMode == "MOBILE" then
+        Settings.PlatformMode = "PC"
+    else
+        Settings.PlatformMode = "AUTO"
+    end
+
+    Platform = getPlatform()
+    PlatformButton.Text = "PLATFORM: " .. Settings.PlatformMode
+    Status.Text = "Active input: " .. Platform
+end)
+
+FOVButton.Activated:Connect(function()
+    Settings.FOV = Settings.FOV + 20
+    if Settings.FOV > 300 then
+        Settings.FOV = 80
+    end
+    FOVButton.Text = "FOV: " .. Settings.FOV
+    updateFOVRing()
+end)
+
+TeamButton.Activated:Connect(function()
+    Settings.TeamCheck = not Settings.TeamCheck
+    TeamButton.Text = Settings.TeamCheck and "TEAM CHECK: ON" or "TEAM CHECK: OFF"
+end)
+
+local function getClosestTarget()
+    local camera = getCamera()
+    if not camera then
+        return nil
+    end
+
+    local viewport = camera.ViewportSize
+    local center = Vector2.new(viewport.X / 2, viewport.Y / 2)
+    local bestPart = nil
+    local bestPlayer = nil
+    local bestDistance = Settings.FOV
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer
+            and isAlive(player)
+            and not isTeammate(player) then
+
+            local character = player.Character
+            local part = getAimPart(character)
+
+            if part and isVisible(part, character) then
+                local screenPoint, onScreen =
+                    camera:WorldToViewportPoint(part.Position)
+
+                if onScreen and screenPoint.Z > 0 then
+                    local distance = (
+                        Vector2.new(screenPoint.X, screenPoint.Y) - center
+                    ).Magnitude
+
+                    if distance < bestDistance then
+                        bestDistance = distance
+                        bestPart = part
+                        bestPlayer = player
+                    end
+                end
+            end
+        end
+    end
+
+    return bestPart, bestPlayer
+end
+
+-- PC: hold RMB to aim. GUI toggle remains available on either platform.
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then
+        return
+    end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton2
+        and Platform == "PC"
+        and Settings.HoldRightMouse then
+        RightMouseHeld = true
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton2 then
+        RightMouseHeld = false
+    end
+end)
+
+local function isAimActive()
+    if not Settings.Enabled then
+        return false
+    end
+
+    if Platform == "PC" and Settings.HoldRightMouse then
+        return RightMouseHeld or GuiToggleEnabled
+    end
+
+    return true
+end
+
+-- Smooth camera tracking while aim lock is active.
+Connections.Render = RunService.RenderStepped:Connect(function()
+    updateFOVRing()
+
+    if not isAimActive() then
+        CurrentTarget = nil
+        return
+    end
+
+    local camera = getCamera()
+    if not camera then
+        return
+    end
+
+    local part, player = getClosestTarget()
+    if not part or not part.Parent then
+        CurrentTarget = nil
+        Status.Text = "Searching for target..."
+        return
+    end
+
+    CurrentTarget = player
+
+    local cameraPosition = camera.CFrame.Position
+    local desired = CFrame.lookAt(cameraPosition, part.Position)
+    local alpha = math.clamp(Settings.Smoothness, 0.01, 1)
+
+    camera.CFrame = camera.CFrame:Lerp(desired, alpha)
+    Status.Text = "Locked: " .. player.DisplayName
+end)
+
+-- Keep GUI usable after character respawn.
+LocalPlayer.CharacterAdded:Connect(function()
+    CurrentTarget = nil
+    task.wait(0.5)
+    if ScreenGui.Parent == nil then
+        ScreenGui.Parent = PlayerGui
+    end
+end)
+
+-- Cleanly stop the render connection if the GUI is removed.
+ScreenGui.Destroying:Connect(function()
+    for _, connection in pairs(Connections) do
+        if connection and connection.Connected then
+            connection:Disconnect()
+        end
+    end
+end)
+
+print("[APEX] South Bronx universal aim-lock loaded | " .. Platform)
